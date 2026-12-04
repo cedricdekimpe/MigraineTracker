@@ -7,7 +7,7 @@
 <section class="rounded-2xl border-2 border-dashed <%= sheet_frame_class(month) %> bg-surface p-3" data-month="<%= month.strftime("%Y-%m") %>">
   <header class="mb-2 flex items-baseline justify-between px-1">
     <h2 class="text-lg font-semibold text-fg"><%= l(month, format: :month_year) %></h2>
-    <p class="text-xs text-fg-muted"><%= t("sheet.month_summary", pain: sheet.pain_days(month), treatment: sheet.treatment_days(month)) %></p>
+    <p class="text-xs text-fg-muted"><%= t("sheet.month_summary", count: sheet.pain_days(month), treatment: sheet.treatment_days(month)) %></p>
   </header>
 
   <table class="w-full table-fixed border-collapse text-center text-sm">

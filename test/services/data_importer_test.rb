@@ -223,4 +223,25 @@ class DataImporterTest < ActiveSupport::TestCase
     end
     assert_not_equal medications(:aspirin).id, @user.episodes.find_by!(occurred_on: "2020-01-15").medications.first.id
   end
+
+  test "the day a dose was taken comes back, a backup without it keeps the dose without a day" do
+    import("episodes" => [
+      episode_row("started_time" => "20:00", "duration_minutes" => 2880,
+                  "medications" => [ { "name" => "Ibuprofen", "taken_time" => "09:00", "taken_on" => "2020-01-17" },
+                                     { "name" => "Ibuprofen", "taken_time" => "21:00" } ])
+    ])
+
+    intakes = @user.episodes.find_by!(occurred_on: "2020-01-15").medication_intakes
+    assert_equal [ 2, nil ], intakes.map(&:taken_day_offset)
+    assert_equal [ Date.new(2020, 1, 17), Date.new(2020, 1, 15) ], intakes.map(&:taken_on)
+  end
+
+  test "a dose day that is not a date or too far from the attack aborts the import" do
+    [ "17/01/2020", "2020-02-15" ].each do |taken_on|
+      @user.reload # forget the episode the failed import left in memory
+      assert_raises(DataImporter::InvalidData, taken_on) do
+        import("episodes" => [ episode_row("medications" => [ { "name" => "Ibuprofen", "taken_on" => taken_on } ]) ])
+      end
+    end
+  end
 end

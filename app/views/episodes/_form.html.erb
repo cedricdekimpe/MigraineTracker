@@ -138,15 +138,26 @@
       </div>
 
       <% if form.object.medication_intakes.reject(&:new_record?).any? %>
+        <%# An attack over several days: each dose says which of them it was taken on %>
+        <% attack_dates = episode.dates %>
         <div class="space-y-3">
           <h3 class="text-sm font-medium text-fg-secondary"><%= t("episodes.intake_details") %></h3>
           <%= form.fields_for :medication_intakes, form.object.medication_intakes.reject(&:new_record?) do |intake_form| %>
-            <div class="grid gap-3 rounded-lg border border-line p-3 sm:grid-cols-4 sm:items-end">
-              <p class="text-sm font-medium text-fg sm:self-center"><%= intake_form.object.medication.name %></p>
+            <% intake = intake_form.object %>
+            <% day_dates = (attack_dates + [intake.taken_on]).uniq.sort %>
+            <div class="grid gap-3 rounded-lg border border-line p-3 <%= day_dates.size > 1 ? "sm:grid-cols-5" : "sm:grid-cols-4" %> sm:items-end">
+              <p class="text-sm font-medium text-fg sm:self-center"><%= intake.medication.name %></p>
               <div>
                 <%= intake_form.label :dose, t("episodes.dose"), class: "block text-xs font-medium text-fg-secondary" %>
                 <%= intake_form.text_field :dose, class: input_class %>
               </div>
+              <% if day_dates.size > 1 %>
+                <div>
+                  <%= intake_form.label :taken_day_offset, t("episodes.taken_on"), class: "block text-xs font-medium text-fg-secondary" %>
+                  <%= intake_form.select :taken_day_offset, day_dates.map { |date| [l(date, format: :weekday_day), (date - intake.episode.occurred_on).to_i] },
+                        { selected: (intake.taken_on - intake.episode.occurred_on).to_i }, class: input_class %>
+                </div>
+              <% end %>
               <div>
                 <%= intake_form.label :taken_time, t("episodes.taken_at"), class: "block text-xs font-medium text-fg-secondary" %>
                 <%= intake_form.time_field :taken_time, value: intake_form.object.taken_time&.strftime("%H:%M"), class: input_class %>
