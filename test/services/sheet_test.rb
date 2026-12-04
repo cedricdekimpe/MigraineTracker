@@ -117,4 +117,24 @@ class SheetTest < ActiveSupport::TestCase
     assert_equal 1, multi.day(@month).episodes.size
     assert_equal 0, multi.day(Date.new(2026, 12, 31)).episodes.size
   end
+
+  test "an attack over several days marks each of them, a dose the day it was taken" do
+    attack = @user.episodes.create!(occurred_on: @month + 1, started_time: "20:00", duration_minutes: 2 * 24 * 60,
+                                    pain_kind: "migraine", aura: true, intensity: 3)
+    attack.medication_intakes.create!(medication: @triptan, taken_time: "09:00", taken_day_offset: 2)
+
+    assert_equal [ "M", "M", "M" ], [ day(2).letter, day(3).letter, day(4).letter ]
+    assert_equal [ 3, 3, 3 ], [ day(2).intensity, day(3).intensity, day(4).intensity ]
+    assert_equal [ false, false, true ], [ day(2).triptan?, day(3).triptan?, day(4).triptan? ]
+    assert_nil day(5).letter
+    assert_equal 3, sheet.pain_days(@month)
+    assert_equal 1, sheet.treatment_days(@month)
+  end
+
+  test "an attack begun at the end of the previous month marks the first days of this one" do
+    @user.episodes.create!(occurred_on: @month - 1, started_time: "22:00", duration_minutes: 24 * 60, pain_kind: "headache", intensity: 4)
+
+    assert_equal "T", day(1).letter
+    assert_nil day(2).letter
+  end
 end

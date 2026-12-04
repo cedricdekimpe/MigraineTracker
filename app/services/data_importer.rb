@@ -160,7 +160,10 @@ class DataImporter
       next unless medication
 
       taken_time = parse_time(intake["taken_time"]) { fail_row.call(t("invalid_time")) }
-      episode.medication_intakes.build(medication: medication, dose: intake["dose"].to_s, taken_time: taken_time, effect: intake["effect"])
+      # Format 6: the day it was taken, kept as a number of days after the attack began
+      taken_on = intake["taken_on"].nil? ? nil : (parse_date(intake["taken_on"]) || fail_row.call(t("invalid_date")))
+      episode.medication_intakes.build(medication: medication, dose: intake["dose"].to_s, taken_time: taken_time, effect: intake["effect"],
+                                       taken_day_offset: taken_on && (taken_on - occurred_on).to_i)
     end
 
     Array(row["triggers"]).each do |name|

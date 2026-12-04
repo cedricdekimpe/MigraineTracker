@@ -539,4 +539,51 @@ class EpisodesControllerTest < ActionDispatch::IntegrationTest
       assert_select "a[href*='year=#{Date.current.year + 1}']", count: 0
     end
   end
+
+  # --- attacks over several days ---------------------------------------------
+
+  def long_attack
+    @user.episodes.create!(occurred_on: Date.current - 4, started_time: "20:00", duration_minutes: 2 * 24 * 60, pain_kind: "migraine", intensity: 6)
+  end
+
+  test "an attack over several days shows on each of its days, and the day opens it" do
+    attack = long_attack
+    second = attack.occurred_on + 1
+    get episodes_path(month: second.strftime("%Y-%m"))
+
+    (attack.occurred_on..attack.occurred_on + 2).select { |d| d.month == second.month }.each do |date|
+      assert_select "li[data-date='#{date.iso8601}'] [data-attribute=type]", text: /M/
+      assert_select "li[data-date='#{date.iso8601}'] a[href*='history'][href*='date=#{date.iso8601}']"
+    end
+
+    get history_episodes_path(date: second.iso8601)
+    assert_select "a[href*='/episodes/#{attack.id}/edit']"
+  end
+
+  test "deleting an attack from one of its later days falls back to the year once the day is empty" do
+    attack = long_attack
+    second = attack.occurred_on + 1
+    @user.episodes.where(occurred_on: second).where.not(id: attack.id).destroy_all
+
+    delete episode_path(id: attack, date: second.iso8601)
+    assert_redirected_to history_episodes_path(year: second.year)
+  end
+
+  test "the doses of an attack over several days say which day, and it can be changed" do
+    attack = long_attack
+    intake = attack.medication_intakes.create!(medication: medications(:ibuprofen), taken_time: "09:00", taken_day_offset: 1)
+
+    get edit_episode_path(id: attack)
+    assert_select "select[name='episode[medication_intakes_attributes][0][taken_day_offset]'] option", count: 3
+    assert_select "select[name='episode[medication_intakes_attributes][0][taken_day_offset]'] option[selected][value='1']"
+
+    patch episode_path(id: attack), params: { episode: { medication_ids: [ medications(:ibuprofen).id ],
+                                                         medication_intakes_attributes: { "0" => { id: intake.id, taken_day_offset: "2" } } } }
+    assert_equal attack.occurred_on + 2, intake.reload.taken_on
+  end
+
+  test "the doses of a one-day attack have no day to choose" do
+    get edit_episode_path(id: episodes(:migraine_with_aura))
+    assert_select "select[name*='taken_day_offset']", count: 0
+  end
 end

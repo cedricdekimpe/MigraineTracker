@@ -2,7 +2,8 @@
 
 # Month-by-month figures in the unit neurologists use: days, not episodes.
 #
-# - migraine day: at least one migraine-type pain episode that day
+# - migraine day: at least one migraine-type pain episode that day; an attack over several days counts for each of
+#   them (Episode#dates), and a dose for the day it was taken
 # - moderate-to-severe day: a pain day whose strongest episode reaches 4 out of 10 (there is no official
 #   cut-off on the 0-10 scale; 4 is the usual convention for "moderate")
 # - headache day: pain, but no migraine episode that day
@@ -107,16 +108,16 @@ class MonthlyOverview
 
   def build(first, last, count)
     range = first..last.end_of_month
-    episodes = @user.episodes.where(occurred_on: range).pluck(:occurred_on, :pain_kind, :aura, :intensity)
+    by_day = @user.episodes.by_date(range).transform_values do |episodes|
+      episodes.map { |episode| [ episode.occurred_on, episode.pain_kind, episode.aura, episode.intensity ] }
+    end
     # Weeks run Monday to Sunday and may start before the first month: load their days too.
     week_range = first.beginning_of_week..last.end_of_month.end_of_week
-    all_intakes = MedicationIntake.joins(:medication, :episode)
-                                  .where(episodes: { user_id: @user.id, occurred_on: week_range }, medications: { kind: Medication::COUNTED_KINDS })
-                                  .pluck("episodes.occurred_on", "medications.kind")
+    all_intakes = MedicationIntake.joins(:medication).where(medications: { kind: Medication::COUNTED_KINDS })
+                                  .taken_during(@user, week_range).map { |intake| [ intake.taken_on, intake.medication.kind ] }
     intakes = all_intakes.select { |date, _| range.cover?(date) }
     kinds_by_day = all_intakes.group_by(&:first).transform_values { |rows| rows.map(&:last).uniq }
 
-    by_day = episodes.group_by(&:first)
     months = (0...count).map do |offset|
       month = first.advance(months: offset)
       days = by_day.select { |date, _| date.beginning_of_month == month }

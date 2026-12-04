@@ -25,7 +25,8 @@ class EpisodesController < ApplicationController
     episodes = current_user.episodes.includes(:medication_intakes, :medications, :triggers)
                            .order(occurred_on: :desc, started_time: :desc, id: :desc)
     episodes = episodes.where("strftime('%Y', occurred_on) = ?", @selected_year.to_s) if @selected_year
-    episodes = episodes.where(occurred_on: @selected_date) if @selected_date
+    # The day's attacks, those that began before it and went on included
+    episodes = episodes.where(id: episode_ids_on(@selected_date)) if @selected_date
 
     @pagy, @episodes = pagy(episodes)
     @period_dates = current_user.period_days.where(date: @episodes.map(&:occurred_on)).pluck(:date).to_set
@@ -78,16 +79,20 @@ class EpisodesController < ApplicationController
   end
 
   def destroy
-    day = @episode.occurred_on
     @episode.destroy
 
     # Come back to the page the user was on. A day filter that just became empty falls back to the year.
     context = history_context
-    context = { year: day.year } if context[:date] && !current_user.episodes.exists?(occurred_on: day)
+    day = parse_date(context[:date])
+    context = { year: day.year } if day && episode_ids_on(day).empty?
     redirect_to history_episodes_path(context), notice: t("episodes.flash.deleted")
   end
 
   private
+
+  def episode_ids_on(date)
+    current_user.episodes.by_date(date..date).fetch(date, []).map(&:id)
+  end
 
   # Filters of the history page to restore after editing or deleting an episode from it.
   def history_context
@@ -145,7 +150,7 @@ class EpisodesController < ApplicationController
   def episode_params
     params.require(:episode).permit(
       :occurred_on, :started_time, :duration_minutes, :aura, :pain_kind, :intensity, :nausea, :notes,
-      medication_intakes_attributes: %i[id dose taken_time effect _destroy]
+      medication_intakes_attributes: %i[id dose taken_time taken_day_offset effect _destroy]
     )
   end
 

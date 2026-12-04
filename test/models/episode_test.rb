@@ -147,4 +147,56 @@ class EpisodeTest < ActiveSupport::TestCase
 
     assert_equal [ open_one ], user.episodes.ongoing.to_a
   end
+
+  # --- the days an attack counts for -----------------------------------------
+
+  def attack(**attributes)
+    build({ occurred_on: Date.new(2026, 12, 2), started_time: "20:00" }.merge(attributes))
+  end
+
+  test "an attack counts for the day it began and each later day with 30 minutes of it" do
+    day = Date.new(2026, 12, 2)
+
+    assert_equal [ day ], attack(duration_minutes: 60).dates
+    assert_equal [ day ], attack(duration_minutes: 4 * 60).dates, "ends at midnight sharp"
+    assert_equal [ day ], attack(duration_minutes: 4 * 60 + 29).dates, "29 minutes after midnight"
+    assert_equal [ day, day + 1 ], attack(duration_minutes: 4 * 60 + 30).dates
+    assert_equal (day..day + 2).to_a, attack(duration_minutes: 2 * 24 * 60).dates
+  end
+
+  test "without a duration an attack counts for its day, without a start time from midnight" do
+    day = Date.new(2026, 12, 2)
+
+    assert_equal [ day ], attack.dates
+    assert_equal [ day ], attack(started_time: nil, duration_minutes: 24 * 60).dates
+    assert_equal [ day, day + 1 ], attack(started_time: nil, duration_minutes: 25 * 60).dates
+  end
+
+  test "an attack in progress counts up to today, a week at most" do
+    day = Date.new(2026, 12, 2)
+
+    travel_to Time.zone.local(2026, 12, 4, 10) do
+      assert_equal (day..day + 2).to_a, attack(ongoing: true).dates
+    end
+    travel_to Time.zone.local(2026, 12, 20, 10) do
+      assert_equal (day..day + 7).to_a, attack(ongoing: true).dates
+    end
+  end
+
+  test "a duration out of range still gives a week at most" do
+    assert_equal 8, attack(duration_minutes: 10**9).dates.size
+  end
+
+  test "by_date lists the attacks under every day they count for, those begun before the range included" do
+    user = users(:one)
+    user.episodes.destroy_all
+    long = user.episodes.create!(occurred_on: Date.new(2026, 11, 29), started_time: "10:00", duration_minutes: 3 * 24 * 60, pain_kind: "migraine", intensity: 5)
+    short = user.episodes.create!(occurred_on: Date.new(2026, 12, 2), pain_kind: "headache", intensity: 3)
+
+    index = user.episodes.chronological.by_date(Date.new(2026, 12, 1)..Date.new(2026, 12, 31))
+
+    assert_equal [ Date.new(2026, 12, 1), Date.new(2026, 12, 2) ], index.keys.sort
+    assert_equal [ long ], index[Date.new(2026, 12, 1)]
+    assert_equal [ long, short ], index[Date.new(2026, 12, 2)]
+  end
 end

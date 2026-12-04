@@ -172,17 +172,25 @@ class NowControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "tapping a medication adds an intake with the default dose and the current time" do
-    post now_path, params: { pain_kind: "migraine", intensity: "6" }
-    sign_in @user
-
     travel_to @now do
+      post now_path, params: { pain_kind: "migraine", intensity: "6" }
       assert_difference "MedicationIntake.count", 1 do
         post now_medication_path, params: { medication_id: medications(:ibuprofen).id }
       end
-    end
 
-    intake = ongoing.medication_intakes.last
-    assert_equal [ "400 mg", "14:32" ], [ intake.dose, intake.taken_time.strftime("%H:%M") ]
+      intake = ongoing.medication_intakes.last
+      assert_equal [ "400 mg", "14:32", 0 ], [ intake.dose, intake.taken_time.strftime("%H:%M"), intake.taken_day_offset ]
+    end
+  end
+
+  test "a dose taken on the third day of an attack belongs to that day" do
+    @user.episodes.destroy_all
+    @user.episodes.create!(occurred_on: Date.new(2026, 10, 22), started_time: "20:00", pain_kind: "migraine", intensity: 6, ongoing: true)
+    travel_to(Time.zone.local(2026, 10, 24, 9, 15)) do
+      post now_medication_path, params: { medication_id: medications(:ibuprofen).id }
+      intake = ongoing.medication_intakes.last
+      assert_equal [ 2, Date.new(2026, 10, 24) ], [ intake.taken_day_offset, intake.taken_on ]
+    end
   end
 
   test "with no medication yet, the progress screen offers common ones and a name field" do

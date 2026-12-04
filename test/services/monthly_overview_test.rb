@@ -240,4 +240,28 @@ class MonthlyOverviewTest < ActiveSupport::TestCase
     users(:two).episodes.create!(occurred_on: Date.new(2026, 10, 5), pain_kind: "migraine", intensity: 5)
     assert_equal 0, overview.current.migraine_days
   end
+
+  test "an attack over several days counts each of them, and each dose on the day it was taken" do
+    attack = @user.episodes.create!(occurred_on: Date.new(2026, 10, 5), started_time: "20:00", duration_minutes: 2 * 24 * 60,
+                                    pain_kind: "migraine", intensity: 6)
+    attack.medication_intakes.create!(medication: @triptan, taken_time: "21:00", taken_day_offset: 0)
+    attack.medication_intakes.create!(medication: @triptan, taken_time: "08:00", taken_day_offset: 1)
+    attack.medication_intakes.create!(medication: @triptan, taken_time: "08:00", taken_day_offset: 2)
+
+    october = overview.current
+    assert_equal 3, october.migraine_days
+    assert_equal 3, october.severe_days
+    assert_equal 3, october.triptan_days
+    assert_equal 1, october.heavy_weeks, "3 days of triptans in one week is above the advised 2"
+  end
+
+  test "an attack running over the end of a month counts in both" do
+    attack = @user.episodes.create!(occurred_on: Date.new(2026, 9, 30), started_time: "18:00", duration_minutes: 24 * 60,
+                                    pain_kind: "migraine", intensity: 5)
+    attack.medication_intakes.create!(medication: @acute, taken_time: "10:00", taken_day_offset: 1)
+
+    september, october = overview.months.last(2)
+    assert_equal [ 1, 1 ], [ september.migraine_days, october.migraine_days ]
+    assert_equal [ 0, 1 ], [ september.acute_days, october.acute_days ]
+  end
 end

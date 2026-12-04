@@ -59,7 +59,7 @@ class NowController < ApplicationController
       medication = current_user.medications.active.find(params[:medication_id])
     end
 
-    @episode.medication_intakes.create!(medication: medication, dose: medication.default_dose, taken_time: Time.current.strftime("%H:%M"))
+    @episode.medication_intakes.create!(medication: medication, dose: medication.default_dose, taken_moment: Time.current)
     redirect_to now_path
   end
 

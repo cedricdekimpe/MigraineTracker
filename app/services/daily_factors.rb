@@ -75,6 +75,8 @@ class DailyFactors
     @checks_by_date ||= checks.index_by(&:date)
   end
 
+  # The days attacks began: the days after them, still in pain, would make the factor look worse than it is (a bad night
+  # during an attack, then another day of it).
   def pain_dates
     @pain_dates ||= @user.episodes.where.not(pain_kind: nil).distinct.pluck(:occurred_on).to_set
   end

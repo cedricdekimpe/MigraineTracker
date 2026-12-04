@@ -128,8 +128,9 @@ class TreatmentInsights
     (days * 30.0 / ((to - from).to_i + 1)).round(1)
   end
 
+  # Every day an attack counted for, not only the day it began: the usual measure is migraine days a month.
   def pain_dates
-    @pain_dates ||= @user.episodes.where.not(pain_kind: nil).distinct.pluck(:occurred_on)
+    @pain_dates ||= @user.episodes.where.not(pain_kind: nil).flat_map(&:dates).uniq
   end
 
   def first_record_on
