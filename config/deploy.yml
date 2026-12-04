@@ -87,7 +87,7 @@ builder:
   #
   # # Pass arguments and secrets to the Docker build process
   # args:
-  #   RUBY_VERSION: ruby-3.4.11
+  #   RUBY_VERSION: ruby-3.4.13
 
 # The server is reached as "deploy" (docker group, no sudo)
 ssh:
