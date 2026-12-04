@@ -2,14 +2,16 @@
 
 # The paper calendar as data: one cell per day. A day shows (as on the sheet) a letter - M for a
 # migraine, T for another headache - the strongest intensity, a cycle mark, and the treatment taken:
-# X for an acute treatment, t for a triptan. Episodes are the detail behind a day.
+# X for an acute treatment, t for a triptan. Episodes are the detail behind a day. An attack over several days marks
+# each of them (Episode#dates), and a dose marks the day it was taken.
 class Sheet
   class Day
     attr_reader :date, :episodes
 
-    def initialize(date, episodes, period: false)
+    def initialize(date, episodes, intakes: [], period: false)
       @date = date
       @episodes = episodes
+      @intakes = intakes
       @period = period
     end
 
@@ -59,7 +61,7 @@ class Sheet
     private
 
     def kinds
-      @kinds ||= episodes.flat_map { |episode| episode.medications.map(&:kind) }
+      @kinds ||= @intakes.map { |intake| intake.medication.kind }
     end
   end
 
@@ -69,12 +71,13 @@ class Sheet
   def initialize(user, months:)
     @months = months
     range = months.first..months.last.end_of_month
-    @episodes_by_date = user.episodes.includes(:medications).where(occurred_on: range).chronological.group_by(&:occurred_on)
+    @episodes_by_date = user.episodes.chronological.by_date(range)
+    @intakes_by_date = MedicationIntake.taken_during(user, range).group_by(&:taken_on)
     @period_dates = user.period_days.between(range).pluck(:date).to_set
   end
 
   def day(date)
-    Day.new(date, @episodes_by_date.fetch(date, []), period: @period_dates.include?(date))
+    Day.new(date, @episodes_by_date.fetch(date, []), intakes: @intakes_by_date.fetch(date, []), period: @period_dates.include?(date))
   end
 
   def days_of(month)

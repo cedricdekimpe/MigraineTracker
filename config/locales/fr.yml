@@ -328,6 +328,7 @@ fr:
       long: "%d %B %Y"
       short: "%d %b"
       month_year: "%B %Y"
+      weekday_day: "%a %-d %b"
     abbr_day_names:
       - dim
       - lun
@@ -506,6 +507,7 @@ fr:
     intake_details: "Détails des prises"
     dose: "Dose"
     taken_at: "Pris à"
+    taken_on: "Pris le"
     effect: "Effet"
     effects:
       none: "Aucun effet"
@@ -730,8 +732,8 @@ fr:
     sections:
       days:
         title: "Des jours, pas des épisodes"
-        body: "Une journée compte comme jour de migraine ou de mal de tête si au moins un épisode de ce type a eu lieu, même s'il y en a eu plusieurs. C'est l'unité que lisent les neurologues. Une journée est « à 4/10 ou plus » quand son épisode le plus fort atteint 4 : il n'existe pas de seuil officiel sur l'échelle de 0 à 10, 4 est la convention usuelle pour « modéré »."
-        source: "Classification internationale des céphalées (ICHD-3)."
+        body: "Une journée compte comme jour de migraine ou de mal de tête si au moins un épisode de ce type a eu lieu, même s'il y en a eu plusieurs. Une crise qui dure plusieurs jours compte pour chacun d'eux, dès 30 minutes de douleur ce jour-là, et un traitement compte le jour où il a été pris. C'est l'unité que lisent les neurologues. Une journée est « à 4/10 ou plus » quand son épisode le plus fort atteint 4 : il n'existe pas de seuil officiel sur l'échelle de 0 à 10, 4 est la convention usuelle pour « modéré »."
+        source: "Classification internationale des céphalées (ICHD-3) ; lignes directrices de l'International Headache Society pour les essais en migraine épisodique, 2020."
       limits:
         title: "Les limites de traitement"
         body: "Trop de jours de traitement peut entretenir les maux de tête. Trois repères, du plus prudent au plus sérieux. Les limites conseillées : moins de 10 jours par mois et pas plus de 3 par semaine pour les antidouleurs simples et les AINS ; moins de 8 par mois et pas plus de 2 par semaine pour les triptans et les antidouleurs associés. Les seuils de diagnostic : 10 jours par mois pour les triptans et les associés, 15 pour les antidouleurs simples, 10 en mélangeant plusieurs types. Enfin ces seuils atteints 3 mois de suite, qui est le critère de la céphalée par surconsommation. Les semaines vont du lundi au dimanche. C'est un rappel pour en parler à votre médecin, jamais un diagnostic."
@@ -1050,7 +1052,9 @@ fr:
 
   sheet:
     title: "Journal"
-    month_summary: "%{pain} jours de douleur · %{treatment} avec traitement"
+    month_summary:
+      one: "%{count} jour de douleur · %{treatment} avec traitement"
+      other: "%{count} jours de douleur · %{treatment} avec traitement"
     add_on_day: "Ajouter un épisode ce jour-là"
     rows:
       type: "Migraine (M) / Maux de tête (T)"

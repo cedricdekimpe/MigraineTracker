@@ -8,7 +8,7 @@
         <span class="md:hidden"><%= l(@month, format: :month_year) %></span>
         <span class="hidden md:inline"><%= sheet_title(@quarter) %></span>
       </h1>
-      <p class="mt-1 text-sm text-fg-secondary md:hidden" data-month-summary><%= t("sheet.month_summary", pain: @sheet.pain_days(@month), treatment: @sheet.treatment_days(@month)) %></p>
+      <p class="mt-1 text-sm text-fg-secondary md:hidden" data-month-summary><%= t("sheet.month_summary", count: @sheet.pain_days(@month), treatment: @sheet.treatment_days(@month)) %></p>
     </div>
 
     <%# Phones page through months, larger screens through the paper's quarters %>

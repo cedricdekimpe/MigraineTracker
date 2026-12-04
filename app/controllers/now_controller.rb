@@ -59,7 +59,7 @@ class NowController < ApplicationController
       medication = current_user.medications.active.find(params[:medication_id])
     end
 
-    @episode.medication_intakes.create!(medication: medication, dose: medication.default_dose, taken_time: Time.current.strftime("%H:%M"))
+    @episode.medication_intakes.create!(medication: medication, dose: medication.default_dose, taken_moment: Time.current)
     redirect_to now_path
   end
 
@@ -73,10 +73,10 @@ class NowController < ApplicationController
   # The tap itself stays one gesture; this is the correction, after the fact.
   def intake_time
     intake = @episode.medication_intakes.find(params[:id])
-    time = taken_time_param
-    return redirect_to now_path, alert: t("now.flash.time_invalid") unless time
+    moment = taken_moment_param
+    return redirect_to now_path, alert: t("now.flash.time_invalid") unless moment
 
-    intake.update!(taken_time: time)
+    intake.update!(taken_moment: moment)
     redirect_to now_path
   end
 
@@ -153,15 +153,17 @@ class NowController < ApplicationController
     nil
   end
 
-  # "HH:MM" for the time given: some minutes before now (computed here, so midnight takes care of itself) or an exact time.
-  # A time later than now on the day the attack began cannot have happened yet; once the attack began yesterday,
-  # it is yesterday evening. Nil when it is neither.
-  def taken_time_param
+  # The moment given: some minutes before now, or an exact time today. A time later than now on the day the attack began
+  # cannot have happened yet; once the attack began yesterday or before, it is yesterday evening. Nil when it is neither.
+  def taken_moment_param
     if params[:minutes_ago].present?
       minutes = params[:minutes_ago].to_i
-      (Time.current - minutes.minutes).strftime("%H:%M") if AGO_CHOICES.include?(minutes)
+      Time.current - minutes.minutes if AGO_CHOICES.include?(minutes)
     elsif params[:time].to_s.match?(/\A([01]\d|2[0-3]):[0-5]\d\z/)
-      params[:time] unless @episode.occurred_on >= Date.current && params[:time] > Time.current.strftime("%H:%M")
+      moment = Time.zone.parse("#{Date.current.iso8601} #{params[:time]}")
+      return moment if moment <= Time.current
+
+      moment - 1.day if @episode.occurred_on < Date.current
     end
   end
 

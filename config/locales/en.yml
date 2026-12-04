@@ -326,6 +326,7 @@ en:
       long: "%B %d, %Y"
       short: "%b %d"
       month_year: "%B %Y"
+      weekday_day: "%a %b %-d"
 
   forms:
     health_consent_html: "I consent to the storage and processing of my health data (migraine journal, treatments, daily check-ins and, if I turn it on, my cycle) so Migraine Tracker can provide the service. Read the %{privacy} for details."
@@ -405,6 +406,7 @@ en:
     intake_details: "Dose details"
     dose: "Dose"
     taken_at: "Taken at"
+    taken_on: "Taken on"
     effect: "Effect"
     effects:
       none: "No effect"
@@ -629,8 +631,8 @@ en:
     sections:
       days:
         title: "Days, not episodes"
-        body: "A day counts as a migraine or headache day if at least one episode of that kind happened, even if there were several. It is the unit neurologists read. A day is \"4/10 or more\" when its strongest episode reaches 4: there is no official cut-off on the 0 to 10 scale, 4 is the usual convention for \"moderate\"."
-        source: "International Classification of Headache Disorders (ICHD-3)."
+        body: "A day counts as a migraine or headache day if at least one episode of that kind happened, even if there were several. An attack lasting several days counts for each of them, from 30 minutes of pain on that day, and a treatment counts on the day it was taken. It is the unit neurologists read. A day is \"4/10 or more\" when its strongest episode reaches 4: there is no official cut-off on the 0 to 10 scale, 4 is the usual convention for \"moderate\"."
+        source: "International Classification of Headache Disorders (ICHD-3); International Headache Society guidelines for trials in episodic migraine, 2020."
       limits:
         title: "Treatment limits"
         body: "Too many treatment days can keep headaches going. Three reference points, from the most cautious to the most serious. The advised limits: under 10 days a month and no more than 3 a week for simple painkillers and NSAIDs; under 8 a month and no more than 2 a week for triptans and combined painkillers. The diagnostic thresholds: 10 days a month for triptans and combined ones, 15 for simple painkillers, 10 when several kinds are mixed. Finally those thresholds reached 3 months in a row, which is the criterion for medication-overuse headache. Weeks run from Monday to Sunday. It is a reminder to talk to your doctor, never a diagnosis."
@@ -949,7 +951,9 @@ en:
 
   sheet:
     title: "Journal"
-    month_summary: "%{pain} days with pain · %{treatment} with treatment"
+    month_summary:
+      one: "%{count} day with pain · %{treatment} with treatment"
+      other: "%{count} days with pain · %{treatment} with treatment"
     add_on_day: "Add an episode on this day"
     rows:
       type: "Migraine (M) / Headache (T)"

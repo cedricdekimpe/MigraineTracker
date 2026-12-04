@@ -35,11 +35,10 @@ class ExportsControllerTest < ActionDispatch::IntegrationTest
     assert_nothing_raised { Time.iso8601(exported["exported_at"]) }
   end
 
-  test "exports the nausea of an episode, format 5" do
+  test "exports the nausea of an episode" do
     episode = @user.episodes.create!(occurred_on: Date.current, pain_kind: "migraine", intensity: 5, nausea: "nausea")
     post exports_path
 
-    assert_equal 5, exported["format_version"]
     assert_equal "nausea", exported["episodes"].find { |row| row["occurred_on"] == episode.occurred_on.iso8601 && row["nausea"] }["nausea"]
   end
 
@@ -115,5 +114,16 @@ class ExportsControllerTest < ActionDispatch::IntegrationTest
     assert_equal @user.episodes.count, fresh.episodes.count
     assert_equal MedicationIntake.where(episode: @user.episodes).count, MedicationIntake.where(episode: fresh.episodes).count
     assert_equal @user.episodes.joins(:triggers).count, fresh.episodes.joins(:triggers).count
+  end
+
+  test "a dose with its day carries it, format 6" do
+    episode = @user.episodes.create!(occurred_on: Date.current - 3, started_time: "20:00", duration_minutes: 2880, pain_kind: "migraine", intensity: 5)
+    episode.medication_intakes.create!(medication: medications(:ibuprofen), taken_time: "09:00", taken_day_offset: 2)
+    post exports_path
+
+    assert_equal 6, exported["format_version"]
+    row = exported["episodes"].find { |r| r["occurred_on"] == episode.occurred_on.iso8601 && r["duration_minutes"] == 2880 }
+    assert_equal (Date.current - 1).iso8601, row["medications"].first["taken_on"]
+    assert exported["episodes"].flat_map { |r| r["medications"] }.any? { |m| m["taken_on"].nil? }, "a dose without a day has none"
   end
 end
