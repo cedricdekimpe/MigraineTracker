@@ -541,6 +541,8 @@ en:
       updated: "Period updated."
       deleted: "Period deleted."
 
+  form_expired: "The page had expired: nothing was saved. Check and send again."
+
   daily_check:
     title: "Daily check-in"
     save: "Save"

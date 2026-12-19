@@ -23,6 +23,22 @@ class DailyChecksController < ApplicationController
 
   private
 
+  # An expired page: show the form again with the answers just given, ready to be sent once more.
+  def form_expired
+    return super unless action_name == "update" && user_signed_in?
+
+    switch_locale do
+      set_date
+      next if performed?
+
+      @check = current_user.daily_checks.find_or_initialize_by(date: @date)
+      @check.assign_attributes(check_params)
+      @period_answer = params[:period] if params[:period].in?(%w[yes no])
+      flash.now[:alert] = t("form_expired")
+      render :show, status: :unprocessable_entity
+    end
+  end
+
   # The bleeding-day question (only asked with cycle tracking); left unanswered, nothing changes.
   def sync_period_day
     return unless current_user.track_cycle? && params[:period].in?(%w[yes no])
