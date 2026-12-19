@@ -642,6 +642,8 @@ fr:
       updated: "Période mise à jour."
       deleted: "Période supprimée."
 
+  form_expired: "La page avait expiré : rien n'a été enregistré. Vérifiez et renvoyez."
+
   daily_check:
     title: "Bilan du jour"
     save: "Enregistrer"

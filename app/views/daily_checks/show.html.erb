@@ -28,11 +28,11 @@
     <% end %>
 
     <% if current_user.track_cycle? %>
-      <% on_period = current_user.period_days.exists?(date: @date) %>
+      <% on_period = @period_answer ? @period_answer == "yes" : current_user.period_days.exists?(date: @date) %>
       <fieldset data-question="period">
         <legend class="mb-2 text-lg font-medium"><%= t("daily_check.period.question") %></legend>
         <div class="grid grid-cols-2 gap-2">
-          <% [["yes", on_period], ["no", false]].each do |value, checked| %>
+          <% [["yes", on_period], ["no", @period_answer == "no"]].each do |value, checked| %>
             <label>
               <%= radio_button_tag "period", value, checked, class: "peer sr-only" %>
               <span class="<%= chip %>"><%= t("daily_check.period.#{value}") %></span>
